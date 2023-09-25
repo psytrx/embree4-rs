@@ -107,12 +107,12 @@ impl Scene {
     /// let scene = Scene::try_new(&device, options).unwrap();
     /// let scene = scene.commit().unwrap();
     /// ```
-    pub fn commit(&self) -> Result<CommittedScene> {
+    pub fn commit(self) -> Result<CommittedScene> {
         unsafe {
             embree4_sys::rtcCommitScene(self.handle);
         }
-        self.device
-            .error_or(CommittedScene { scene: self }, "Could not commit scene")
+        self.device.error_or((), "Could not commit scene")?;
+        Ok(CommittedScene { scene: self })
     }
 }
 
@@ -130,13 +130,13 @@ pub struct SceneOptions {
     pub flags: embree4_sys::RTCSceneFlags,
 }
 
-pub struct CommittedScene<'a> {
-    scene: &'a Scene,
+pub struct CommittedScene {
+    pub scene: Scene,
 }
 
-unsafe impl<'a> Sync for CommittedScene<'a> {}
+unsafe impl Sync for CommittedScene {}
 
-impl<'a> CommittedScene<'a> {
+impl CommittedScene {
     pub fn intersect_1(&self, ray: embree4_sys::RTCRay) -> Result<Option<embree4_sys::RTCRayHit>> {
         let mut ray_hit = embree4_sys::RTCRayHit {
             ray,
