@@ -9,7 +9,7 @@ pub use user::*;
 ///
 /// Make sure to release the geometry handle when the geometry is dropped.
 /// See [rtcReleaseGeometry](https://github.com/embree/embree/blob/master/doc/src/api/rtcReleaseGeometry.md).
-pub trait Geometry: Sized {
+pub trait Geometry {
     /// Returns the handle of the geometry.
     fn geometry(&self) -> embree4_sys::RTCGeometry;
 }

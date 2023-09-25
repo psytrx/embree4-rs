@@ -86,7 +86,7 @@ impl<'a> Scene<'a> {
     ///
     /// # Returns
     /// * A `Result` containing the geometry ID if successful, or an error if an error occurred.
-    pub fn attach_geometry(&self, geometry: &impl Geometry) -> Result<u32> {
+    pub fn attach_geometry(&self, geometry: &dyn Geometry) -> Result<u32> {
         let geom_id = unsafe { embree4_sys::rtcAttachGeometry(self.handle, geometry.geometry()) };
         device_error_or(self.device, geom_id, "Could not attach geometry")
     }
