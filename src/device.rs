@@ -48,6 +48,12 @@ impl Device {
     pub fn error(&self) -> Option<embree4_sys::RTCError> {
         device_error_raw(self.handle)
     }
+
+    pub fn error_or<T>(&self, ok_value: T, message: &str) -> Result<T> {
+        device_error_raw(self.handle)
+            .map(|error| bail!("{}: {:?}", message, error))
+            .unwrap_or(Ok(ok_value))
+    }
 }
 
 impl Drop for Device {

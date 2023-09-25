@@ -2,7 +2,7 @@ use std::{mem::size_of, slice};
 
 use anyhow::{bail, Result};
 
-use crate::{device_error_or, Device};
+use crate::Device;
 
 use super::Geometry;
 
@@ -59,7 +59,7 @@ impl TriangleMeshGeometry {
                 device.error()
             );
         }
-        device_error_or(device, (), "Failed not create triangle mesh vertex buffer")?;
+        device.error_or((), "Failed not create triangle mesh vertex buffer")?;
 
         let vertex_buf =
             unsafe { slice::from_raw_parts_mut(vertex_buf_ptr as *mut f32, 3 * vertices.len()) };
@@ -87,7 +87,7 @@ impl TriangleMeshGeometry {
                 device.error()
             );
         }
-        device_error_or(device, (), "Failed to create triangle mesh index buffer")?;
+        device.error_or((), "Failed to create triangle mesh index buffer")?;
 
         let index_buf =
             unsafe { slice::from_raw_parts_mut(index_buf_ptr as *mut u32, 3 * indices.len()) };
@@ -102,7 +102,7 @@ impl TriangleMeshGeometry {
         unsafe {
             embree4_sys::rtcCommitGeometry(geometry);
         }
-        device_error_or(device, (), "Failed to commit triangle mesh geometry")?;
+        device.error_or((), "Failed to commit triangle mesh geometry")?;
 
         Ok(Self { handle: geometry })
     }

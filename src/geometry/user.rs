@@ -1,6 +1,6 @@
 use std::{marker::PhantomData, ptr};
 
-use crate::{device_error_or, Device};
+use crate::Device;
 
 use anyhow::Result;
 use embree4_sys::{RTCRayHit, RTC_INVALID_GEOMETRY_ID};
@@ -59,19 +59,19 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
         let handle = unsafe {
             embree4_sys::rtcNewGeometry(device.handle, embree4_sys::RTCGeometryType::USER)
         };
-        device_error_or(device, (), "Could not create user geometry")?;
+        device.error_or((), "Could not create user geometry")?;
 
         unsafe {
             embree4_sys::rtcSetGeometryUserPrimitiveCount(handle, 1);
         }
-        device_error_or(device, (), "Could not set user geometry primitive count")?;
+        device.error_or((), "Could not set user geometry primitive count")?;
 
         let data_ptr = data as *const _ as _;
 
         unsafe {
             embree4_sys::rtcSetGeometryUserData(handle, data_ptr);
         }
-        device_error_or(device, (), "Could not set user geometry data")?;
+        device.error_or((), "Could not set user geometry data")?;
 
         unsafe {
             embree4_sys::rtcSetGeometryBoundsFunction(
@@ -80,12 +80,12 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
                 data_ptr,
             );
         };
-        device_error_or(device, (), "Could not set user geometry bounds function")?;
+        device.error_or((), "Could not set user geometry bounds function")?;
 
         unsafe {
             embree4_sys::rtcSetGeometryIntersectFunction(handle, Some(internal_intersect_fn::<T>));
         }
-        device_error_or(device, (), "Could not set user geometry intersect function")?;
+        device.error_or((), "Could not set user geometry intersect function")?;
 
         // unsafe {
         //     embree4_sys::rtcSetGeometryOccludedFunction(handle, Some(occluded_fn));
@@ -102,7 +102,7 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
         unsafe {
             embree4_sys::rtcCommitGeometry(handle);
         }
-        device_error_or(device, (), "Could not commit user geometry")?;
+        device.error_or((), "Could not commit user geometry")?;
 
         Ok(Self {
             handle,

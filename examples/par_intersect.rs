@@ -13,7 +13,7 @@ pub fn main() -> Result<()> {
 
     // Construct a scene with high build quality and robust intersection tests
     let scene = Scene::try_new(
-        &device,
+        device,
         SceneOptions {
             build_quality: embree4_sys::RTCBuildQuality::HIGH,
             flags: embree4_sys::RTCSceneFlags::ROBUST,

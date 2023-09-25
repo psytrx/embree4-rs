@@ -1,14 +1,14 @@
 use anyhow::{bail, Result};
 use embree4_sys::RTCBounds;
 
-use crate::{device_error_or, device_error_raw, geometry::Geometry, Device};
+use crate::{device_error_raw, geometry::Geometry, Device};
 
-pub struct Scene<'a> {
-    device: &'a Device,
+pub struct Scene {
+    pub device: Device,
     handle: embree4_sys::RTCScene,
 }
 
-impl<'a> Scene<'a> {
+impl Scene {
     /// Constructs a new `Scene` instance from the given options.
     ///
     /// # Arguments
@@ -30,7 +30,7 @@ impl<'a> Scene<'a> {
     /// };
     /// let scene = Scene::try_new(&device, options).unwrap();
     /// ```
-    pub fn try_new(device: &'a Device, options: SceneOptions) -> Result<Self> {
+    pub fn try_new(device: Device, options: SceneOptions) -> Result<Self> {
         let handle = unsafe { embree4_sys::rtcNewScene(device.handle) };
 
         if handle.is_null() {
@@ -62,7 +62,8 @@ impl<'a> Scene<'a> {
         unsafe {
             embree4_sys::rtcSetSceneBuildQuality(self.handle, quality);
         }
-        device_error_or(self.device, (), "Could not set scene build quality")
+        self.device
+            .error_or((), "Could not set scene build quality")
     }
 
     /// Sets the flags of the scene.
@@ -76,7 +77,7 @@ impl<'a> Scene<'a> {
         unsafe {
             embree4_sys::rtcSetSceneFlags(self.handle, flags);
         }
-        device_error_or(self.device, (), "Could not set scene flags")
+        self.device.error_or((), "Could not set scene flags")
     }
 
     /// Attaches the given geometry to the scene.
@@ -88,7 +89,7 @@ impl<'a> Scene<'a> {
     /// * A `Result` containing the geometry ID if successful, or an error if an error occurred.
     pub fn attach_geometry(&self, geometry: &dyn Geometry) -> Result<u32> {
         let geom_id = unsafe { embree4_sys::rtcAttachGeometry(self.handle, geometry.geometry()) };
-        device_error_or(self.device, geom_id, "Could not attach geometry")
+        self.device.error_or(geom_id, "Could not attach geometry")
     }
 
     /// Commits the scene.
@@ -110,15 +111,12 @@ impl<'a> Scene<'a> {
         unsafe {
             embree4_sys::rtcCommitScene(self.handle);
         }
-        device_error_or(
-            self.device,
-            CommittedScene { scene: self },
-            "Could not commit scene",
-        )
+        self.device
+            .error_or(CommittedScene { scene: self }, "Could not commit scene")
     }
 }
 
-impl<'a> Drop for Scene<'a> {
+impl Drop for Scene {
     fn drop(&mut self) {
         unsafe {
             embree4_sys::rtcReleaseScene(self.handle);
@@ -133,7 +131,7 @@ pub struct SceneOptions {
 }
 
 pub struct CommittedScene<'a> {
-    scene: &'a Scene<'a>,
+    scene: &'a Scene,
 }
 
 unsafe impl<'a> Sync for CommittedScene<'a> {}
@@ -148,7 +146,7 @@ impl<'a> CommittedScene<'a> {
         unsafe {
             embree4_sys::rtcIntersect1(self.scene.handle, &mut ray_hit, std::ptr::null_mut());
         }
-        device_error_or(self.scene.device, (), "Could not intersect ray")?;
+        self.scene.device.error_or((), "Could not intersect ray")?;
 
         Ok(
             if ray_hit.hit.geomID != embree4_sys::RTC_INVALID_GEOMETRY_ID {
@@ -162,6 +160,8 @@ impl<'a> CommittedScene<'a> {
     pub fn bounds(&self) -> Result<embree4_sys::RTCBounds> {
         let bounds = RTCBounds::default();
         unsafe { embree4_sys::rtcGetSceneBounds(self.scene.handle, &bounds as *const _ as *mut _) }
-        device_error_or(self.scene.device, bounds, "Could not get scene bounds")
+        self.scene
+            .device
+            .error_or(bounds, "Could not get scene bounds")
     }
 }
