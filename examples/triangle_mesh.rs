@@ -3,8 +3,7 @@ use embree4_rs::{geometry::TriangleMeshGeometry, Device, Scene};
 use anyhow::Result;
 
 fn main() -> Result<()> {
-    let config = Some("verbose=1");
-    let device = Device::try_new(config)?;
+    let device = Device::try_new(Some("verbose=1"))?;
     let scene = Scene::try_new(&device, Default::default())?;
 
     // Construct a quad from two triangles:

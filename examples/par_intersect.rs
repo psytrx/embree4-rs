@@ -7,27 +7,11 @@ use rayon::prelude::{IntoParallelIterator, ParallelIterator};
 pub fn main() -> Result<()> {
     let device = Device::try_new(None)?;
 
-    let mut rng = StdRng::seed_from_u64(0);
-
+    // Build a random triangle mesh by generating random vertices and indices
     let num_tris = 1_000_000;
-    let mut vertices = Vec::with_capacity(3 * num_tris);
-    let mut indices = Vec::with_capacity(num_tris);
+    let mesh = build_triangle_mesh(&device, num_tris)?;
 
-    for i in 0..num_tris as u32 {
-        let pos = 1_000.0 * (2.0 * rng.gen::<Vec3>() - 1.0);
-
-        let p = pos + rng.gen::<Vec3>();
-        let q = pos + rng.gen::<Vec3>();
-        let r = pos + rng.gen::<Vec3>();
-
-        vertices.push((p.x, p.y, p.z));
-        vertices.push((q.x, q.y, q.z));
-        vertices.push((r.x, r.y, r.z));
-
-        indices.push((3 * i, 3 * i + 1, 3 * i + 2));
-    }
-
-    let mesh = TriangleMeshGeometry::try_new(&device, &vertices, &indices)?;
+    // Construct a scene with high build quality and robust intersection tests
     let scene = Scene::try_new(
         &device,
         SceneOptions {
@@ -38,7 +22,33 @@ pub fn main() -> Result<()> {
     scene.attach_geometry(&mesh)?;
     let scene = scene.commit()?;
 
+    let bounds = scene.bounds()?;
+    println!("Scene bounds: {:?}", bounds);
+
+    // Generate random rays, with the origin at (0, 0) and a random direction
     let num_rays = 1_000_000;
+    let rays = generate_rays(num_rays);
+
+    // Perform intersection tests in parallel.
+    // Count the number of hits and measure the time
+    let t0 = std::time::Instant::now();
+    let hits: usize = rays
+        .into_par_iter()
+        .map(|ray| scene.intersect_1(ray).unwrap().map_or(0, |_| 1))
+        .sum();
+    let elapsed = t0.elapsed();
+    let rays_per_sec = (num_rays as f32 / elapsed.as_secs_f32()) as usize;
+
+    println!("Traced {} rays in {:?}", num_rays, elapsed);
+    let frac_hits = hits as f32 / num_rays as f32;
+    println!("  {} hits ({:.3}%)", hits, 100.0 * frac_hits);
+    println!("  ({} rays/s)", rays_per_sec);
+
+    Ok(())
+}
+
+fn generate_rays(num_rays: i32) -> Vec<embree4_sys::RTCRay> {
+    let mut rng = StdRng::seed_from_u64(0);
     let rays: Vec<_> = (0..num_rays)
         .map(|_| {
             let origin = Vec3::ZERO;
@@ -55,22 +65,30 @@ pub fn main() -> Result<()> {
             }
         })
         .collect();
+    rays
+}
 
-    let t0 = std::time::Instant::now();
-    let hits: usize = rays
-        .into_par_iter()
-        .map(|ray| match scene.intersect_1(ray).unwrap() {
-            Some(_) => 1,
-            None => 0,
-        })
-        .sum();
-    let elapsed = t0.elapsed();
-    let rays_per_sec = (num_rays as f32 / elapsed.as_secs_f32()) as usize;
+fn build_triangle_mesh(
+    device: &Device,
+    num_tris: usize,
+) -> Result<TriangleMeshGeometry, anyhow::Error> {
+    let mut rng = StdRng::seed_from_u64(0);
 
-    println!("Traced {} rays in {:?}", num_rays, elapsed);
-    let frac_hits = hits as f32 / num_rays as f32;
-    println!("  {} hits ({:.3}%)", hits, 100.0 * frac_hits);
-    println!("  ({} rays/s)", rays_per_sec);
+    let mut vertices = Vec::with_capacity(3 * num_tris);
+    let mut indices = Vec::with_capacity(num_tris);
+    for i in 0..num_tris as u32 {
+        let pos = 1_000.0 * (2.0 * rng.gen::<Vec3>() - 1.0);
 
-    Ok(())
+        let p = pos + rng.gen::<Vec3>();
+        let q = pos + rng.gen::<Vec3>();
+        let r = pos + rng.gen::<Vec3>();
+
+        vertices.push((p.x, p.y, p.z));
+        vertices.push((q.x, q.y, q.z));
+        vertices.push((r.x, r.y, r.z));
+
+        indices.push((3 * i, 3 * i + 1, 3 * i + 2));
+    }
+    let mesh = TriangleMeshGeometry::try_new(device, &vertices, &indices)?;
+    Ok(mesh)
 }
