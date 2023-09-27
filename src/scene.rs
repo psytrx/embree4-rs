@@ -1,4 +1,4 @@
-use std::ptr::null_mut;
+use std::ptr::{null_mut};
 
 use anyhow::{bail, Result};
 use embree4_sys::{RTCBounds, RTCIntersectArguments};
@@ -142,20 +142,24 @@ impl CommittedScene {
     pub fn intersect_1(
         &self,
         ray: embree4_sys::RTCRay,
-        args: Option<RTCIntersectArguments>,
+        args: Option<&RTCIntersectArguments>,
     ) -> Result<Option<embree4_sys::RTCRayHit>> {
         let mut ray_hit = embree4_sys::RTCRayHit {
             ray,
             hit: Default::default(),
         };
 
-        let args_ptr: *mut RTCIntersectArguments = match args {
-            Some(args) => &args as *const _ as _,
-            None => null_mut(),
-        };
-
         unsafe {
-            embree4_sys::rtcIntersect1(self.scene.handle, &mut ray_hit, args_ptr);
+            match args {
+                Some(args) => {
+                    embree4_sys::rtcIntersect1(
+                        self.scene.handle,
+                        &mut ray_hit,
+                        args as *const _ as _,
+                    );
+                }
+                None => embree4_sys::rtcIntersect1(self.scene.handle, &mut ray_hit, null_mut()),
+            }
         }
         self.scene.device.error_or((), "Could not intersect ray")?;
 
