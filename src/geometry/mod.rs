@@ -11,5 +11,5 @@ pub use user::*;
 /// See [rtcReleaseGeometry](https://github.com/embree/embree/blob/master/doc/src/api/rtcReleaseGeometry.md).
 pub trait Geometry {
     /// Returns the handle of the geometry.
-    fn geometry(&self) -> embree4_sys::RTCGeometry;
+    fn handle(&self) -> &embree4_sys::RTCGeometry;
 }

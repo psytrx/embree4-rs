@@ -112,8 +112,8 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
 }
 
 impl<T: UserGeometryImpl> Geometry for UserGeometry<T> {
-    fn geometry(&self) -> embree4_sys::RTCGeometry {
-        self.handle
+    fn handle(&self) -> &embree4_sys::RTCGeometry {
+        &self.handle
     }
 }
 

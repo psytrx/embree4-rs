@@ -117,7 +117,7 @@ impl Drop for TriangleMeshGeometry {
 }
 
 impl Geometry for TriangleMeshGeometry {
-    fn geometry(&self) -> embree4_sys::RTCGeometry {
-        self.handle
+    fn handle(&self) -> &embree4_sys::RTCGeometry {
+        &self.handle
     }
 }

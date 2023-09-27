@@ -1,4 +1,4 @@
-use std::ptr::{null_mut};
+use std::ptr::null_mut;
 
 use anyhow::{bail, Result};
 use embree4_sys::{RTCBounds, RTCIntersectArguments};
@@ -90,7 +90,7 @@ impl Scene {
     /// # Returns
     /// * A `Result` containing the geometry ID if successful, or an error if an error occurred.
     pub fn attach_geometry(&self, geometry: &dyn Geometry) -> Result<u32> {
-        let geom_id = unsafe { embree4_sys::rtcAttachGeometry(self.handle, geometry.geometry()) };
+        let geom_id = unsafe { embree4_sys::rtcAttachGeometry(self.handle, *geometry.handle()) };
         self.device.error_or(geom_id, "Could not attach geometry")
     }
 
