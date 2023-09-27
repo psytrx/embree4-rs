@@ -57,7 +57,7 @@ fn main() -> Result<()> {
                 ..Default::default()
             };
 
-            let hit = scene.intersect_1(ray)?;
+            let hit = scene.intersect_1(ray, None)?;
 
             if hit.is_some() {
                 hits += 1

@@ -34,7 +34,7 @@ pub fn main() -> Result<()> {
     let t0 = std::time::Instant::now();
     let hits: usize = rays
         .into_par_iter()
-        .map(|ray| scene.intersect_1(ray).unwrap().map_or(0, |_| 1))
+        .map(|ray| scene.intersect_1(ray, None).unwrap().map_or(0, |_| 1))
         .sum();
     let elapsed = t0.elapsed();
     let rays_per_sec = (num_rays as f32 / elapsed.as_secs_f32()) as usize;
