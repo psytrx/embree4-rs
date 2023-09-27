@@ -36,7 +36,7 @@ pub trait UserGeometryImpl {
 }
 
 pub struct UserGeometry<T: UserGeometryImpl> {
-    handle: embree4_sys::RTCGeometry,
+    pub handle: embree4_sys::RTCGeometry,
     data: PhantomData<T>,
 }
 

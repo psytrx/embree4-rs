@@ -7,7 +7,7 @@ use crate::Device;
 use super::Geometry;
 
 pub struct TriangleMeshGeometry {
-    handle: embree4_sys::RTCGeometry,
+    pub handle: embree4_sys::RTCGeometry,
 }
 
 impl TriangleMeshGeometry {
