@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: clippy, rustfmt
+      - name: Install Embree 4.5.0 runtime and libclang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang libclang-dev
+          curl -sSL -o "$RUNNER_TEMP/embree.tar.gz" \
+            https://github.com/RenderKit/embree/releases/download/v4.5.0/embree-4.5.0.x86_64.linux.tar.gz
+          mkdir -p "$RUNNER_TEMP/embree"
+          tar xzf "$RUNNER_TEMP/embree.tar.gz" -C "$RUNNER_TEMP/embree" lib64/
+          echo "LIBRARY_PATH=$RUNNER_TEMP/embree/lib64" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/embree/lib64" >> "$GITHUB_ENV"
+      - run: cargo fmt --check
+      - run: cargo build --all-targets --locked
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
+      - name: Run examples
+        run: |
+          cargo run --release --locked --example triangle_mesh
+          cargo run --release --locked --example user_geom
+          cargo run --release --locked --example par_intersect

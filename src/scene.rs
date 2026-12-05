@@ -1,16 +1,20 @@
-use std::ptr::null_mut;
+use std::{marker::PhantomData, ptr::null_mut};
 
 use anyhow::{bail, Result};
 use embree4_sys::{RTCBounds, RTCIntersectArguments};
 
 use crate::{device_error_raw, geometry::Geometry, Device};
 
-pub struct Scene {
+/// A scene borrows every geometry attached to it, so neither a geometry nor
+/// the user data behind a [`UserGeometry`](crate::geometry::UserGeometry) can be
+/// dropped while the scene is alive.
+pub struct Scene<'a> {
     pub device: Device,
     handle: embree4_sys::RTCScene,
+    _geometry: PhantomData<&'a dyn Geometry>,
 }
 
-impl Scene {
+impl<'a> Scene<'a> {
     /// Constructs a new `Scene` instance from the given options.
     ///
     /// # Arguments
@@ -40,7 +44,11 @@ impl Scene {
             bail!("Could not create scene: {:?}", error);
         }
 
-        let scene = Scene { device, handle };
+        let scene = Scene {
+            device,
+            handle,
+            _geometry: PhantomData,
+        };
 
         if options.build_quality != Default::default() {
             scene.set_build_quality(options.build_quality)?;
@@ -89,7 +97,7 @@ impl Scene {
     ///
     /// # Returns
     /// * A `Result` containing the geometry ID if successful, or an error if an error occurred.
-    pub fn attach_geometry(&self, geometry: &dyn Geometry) -> Result<u32> {
+    pub fn attach_geometry(&mut self, geometry: &'a dyn Geometry) -> Result<u32> {
         let geom_id = unsafe { embree4_sys::rtcAttachGeometry(self.handle, *geometry.handle()) };
         self.device.error_or(geom_id, "Could not attach geometry")
     }
@@ -109,7 +117,7 @@ impl Scene {
     /// let scene = Scene::try_new(device, options).unwrap();
     /// let scene = scene.commit().unwrap();
     /// ```
-    pub fn commit(self) -> Result<CommittedScene> {
+    pub fn commit(self) -> Result<CommittedScene<'a>> {
         unsafe {
             embree4_sys::rtcCommitScene(self.handle);
         }
@@ -118,7 +126,7 @@ impl Scene {
     }
 }
 
-impl Drop for Scene {
+impl Drop for Scene<'_> {
     fn drop(&mut self) {
         unsafe {
             embree4_sys::rtcReleaseScene(self.handle);
@@ -132,13 +140,13 @@ pub struct SceneOptions {
     pub flags: embree4_sys::RTCSceneFlags,
 }
 
-pub struct CommittedScene {
-    pub scene: Scene,
+pub struct CommittedScene<'a> {
+    pub scene: Scene<'a>,
 }
 
-unsafe impl Sync for CommittedScene {}
+unsafe impl Sync for CommittedScene<'_> {}
 
-impl CommittedScene {
+impl CommittedScene<'_> {
     pub fn intersect_1(
         &self,
         ray: embree4_sys::RTCRay,
@@ -173,8 +181,8 @@ impl CommittedScene {
     }
 
     pub fn bounds(&self) -> Result<embree4_sys::RTCBounds> {
-        let bounds = RTCBounds::default();
-        unsafe { embree4_sys::rtcGetSceneBounds(self.scene.handle, &bounds as *const _ as *mut _) }
+        let mut bounds = RTCBounds::default();
+        unsafe { embree4_sys::rtcGetSceneBounds(self.scene.handle, &mut bounds) }
         self.scene
             .device
             .error_or(bounds, "Could not get scene bounds")

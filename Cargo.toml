@@ -1,6 +1,6 @@
 [package]
 name = "embree4-rs"
-version = "0.0.17"
+version = "0.1.0-alpha.0"
 edition = "2021"
 rust-version = "1.82"
 description = "High-level wrapper for Intel's Embree 4 high-performance ray tracing library."
@@ -19,4 +19,4 @@ rayon = "1.12.0"
 
 [dependencies]
 anyhow = "1.0.105"
-embree4-sys = "0.0.14"
+embree4-sys = "0.1.0-alpha.0"

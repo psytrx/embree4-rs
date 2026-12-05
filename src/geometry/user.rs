@@ -1,4 +1,4 @@
-use std::{marker::PhantomData, ptr};
+use std::marker::PhantomData;
 
 use crate::Device;
 
@@ -21,7 +21,7 @@ pub trait UserGeometryImpl {
     /// * the ray's `tfar` field
     /// * the hit's normals (`Ng_x`, `Ng_y`, `Ng_z`)
     /// * the hit's `u` and `v` coordinates
-    /// * the hit's `primID`, `geomID` and `instID`
+    /// * the hit's `primID`, `geomID`, `instID` and `instPrimID`
     ///
     /// must all be updated.
     ///
@@ -35,19 +35,20 @@ pub trait UserGeometryImpl {
     );
 }
 
-pub struct UserGeometry<T: UserGeometryImpl> {
+pub struct UserGeometry<'a, T: UserGeometryImpl> {
     pub handle: embree4_sys::RTCGeometry,
-    data: PhantomData<T>,
+    data: PhantomData<&'a T>,
 }
 
 #[allow(clippy::missing_safety_doc)]
-impl<T: UserGeometryImpl> UserGeometry<T> {
+impl<'a, T: UserGeometryImpl> UserGeometry<'a, T> {
     /// Creates a new `UserGeometry` object.
     ///
     /// # Arguments
     ///
     /// * `device` - The Embree device.
-    /// * `data` - The user-defined data associated with the geometry.
+    /// * `data` - The user-defined data associated with the geometry. It is borrowed for as long
+    ///   as the geometry, and therefore any scene it is attached to, is alive.
     /// * `bounds_fn` - The function pointer to the bounds function.
     /// * `intersect_fn` - The function pointer to the intersect function.
     /// * `occluded_fn` - The function pointer to the occluded function.
@@ -55,7 +56,7 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
     /// # Returns
     ///
     /// A `Result` containing the `UserGeometry` object if successful, or an `anyhow::Error` if an error occurred.
-    pub fn try_new(device: &Device, data: &T) -> Result<Self> {
+    pub fn try_new(device: &Device, data: &'a T) -> Result<Self> {
         let handle = unsafe {
             embree4_sys::rtcNewGeometry(device.handle, embree4_sys::RTCGeometryType::USER)
         };
@@ -111,13 +112,13 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
     }
 }
 
-impl<T: UserGeometryImpl> Geometry for UserGeometry<T> {
+impl<T: UserGeometryImpl> Geometry for UserGeometry<'_, T> {
     fn handle(&self) -> &embree4_sys::RTCGeometry {
         &self.handle
     }
 }
 
-impl<T: UserGeometryImpl> Drop for UserGeometry<T> {
+impl<T: UserGeometryImpl> Drop for UserGeometry<'_, T> {
     fn drop(&mut self) {
         unsafe {
             embree4_sys::rtcReleaseGeometry(self.handle);
@@ -130,7 +131,7 @@ unsafe extern "C" fn internal_bounds_fn<T: UserGeometryImpl>(
 ) {
     let args = *args;
     let geom_ptr = args.geometryUserPtr as *const T;
-    let geom = ptr::read(geom_ptr);
+    let geom = &*geom_ptr;
 
     *args.bounds_o = geom.bounds();
 }
@@ -140,7 +141,7 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
 ) {
     let args = &*args;
     let geom_ptr = args.geometryUserPtr as *const T;
-    let geom = ptr::read(geom_ptr);
+    let geom = &*geom_ptr;
 
     let rayhit_n = args.rayhit as *mut f32;
 
@@ -183,6 +184,11 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
         let prim_id = hit_n.add(offset(5, n, i)) as *mut u32;
         let geom_id = hit_n.add(offset(6, n, i)) as *mut u32;
         let inst_id = hit_n.add(offset(7, n, i)) as *mut u32;
+        let inst_prim_id = hit_n.add(offset(
+            7 + embree4_sys::RTC_MAX_INSTANCE_LEVEL_COUNT as usize,
+            n,
+            i,
+        )) as *mut u32;
 
         let mut ray_hit = RTCRayHit {
             ray: embree4_sys::RTCRay {
@@ -208,6 +214,7 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
                 primID: *prim_id,
                 geomID: *geom_id,
                 instID: [*inst_id],
+                instPrimID: [*inst_prim_id],
             },
         };
 
@@ -226,6 +233,7 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
             *prim_id = ray_hit.hit.primID;
             *geom_id = ray_hit.hit.geomID;
             *inst_id = ray_hit.hit.instID[0];
+            *inst_prim_id = ray_hit.hit.instPrimID[0];
         }
     }
 }
