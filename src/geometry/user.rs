@@ -21,7 +21,7 @@ pub trait UserGeometryImpl {
     /// * the ray's `tfar` field
     /// * the hit's normals (`Ng_x`, `Ng_y`, `Ng_z`)
     /// * the hit's `u` and `v` coordinates
-    /// * the hit's `primID`, `geomID` and `instID`
+    /// * the hit's `primID`, `geomID`, `instID` and `instPrimID`
     ///
     /// must all be updated.
     ///
@@ -183,6 +183,11 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
         let prim_id = hit_n.add(offset(5, n, i)) as *mut u32;
         let geom_id = hit_n.add(offset(6, n, i)) as *mut u32;
         let inst_id = hit_n.add(offset(7, n, i)) as *mut u32;
+        let inst_prim_id = hit_n.add(offset(
+            7 + embree4_sys::RTC_MAX_INSTANCE_LEVEL_COUNT as usize,
+            n,
+            i,
+        )) as *mut u32;
 
         let mut ray_hit = RTCRayHit {
             ray: embree4_sys::RTCRay {
@@ -208,6 +213,7 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
                 primID: *prim_id,
                 geomID: *geom_id,
                 instID: [*inst_id],
+                instPrimID: [*inst_prim_id],
             },
         };
 
@@ -226,6 +232,7 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
             *prim_id = ray_hit.hit.primID;
             *geom_id = ray_hit.hit.geomID;
             *inst_id = ray_hit.hit.instID[0];
+            *inst_prim_id = ray_hit.hit.instPrimID[0];
         }
     }
 }
