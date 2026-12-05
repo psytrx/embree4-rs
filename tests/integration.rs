@@ -34,9 +34,9 @@ fn ray(org: (f32, f32, f32), dir: (f32, f32, f32)) -> RTCRay {
 #[test]
 fn triangle_mesh_hits_and_misses() {
     let device = Device::try_new(None).unwrap();
-    let scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     let (vertices, indices) = quad();
-    let mesh = TriangleMeshGeometry::try_new(&scene.device, &vertices, &indices).unwrap();
+    let mesh = TriangleMeshGeometry::try_new(&device, &vertices, &indices).unwrap();
+    let mut scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     assert_eq!(scene.attach_geometry(&mesh).unwrap(), 0);
     let scene = scene.commit().unwrap();
 
@@ -57,9 +57,9 @@ fn triangle_mesh_hits_and_misses() {
 #[test]
 fn scene_bounds_cover_geometry() {
     let device = Device::try_new(None).unwrap();
-    let scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     let (vertices, indices) = quad();
-    let mesh = TriangleMeshGeometry::try_new(&scene.device, &vertices, &indices).unwrap();
+    let mesh = TriangleMeshGeometry::try_new(&device, &vertices, &indices).unwrap();
+    let mut scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     scene.attach_geometry(&mesh).unwrap();
     let scene = scene.commit().unwrap();
 
@@ -71,13 +71,13 @@ fn scene_bounds_cover_geometry() {
 #[test]
 fn user_geometry_hits_and_misses() {
     let device = Device::try_new(None).unwrap();
-    let scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     let sphere = Sphere {
         center: (0.0, 0.0, 5.0),
         radius: 1.0,
         inst_prim: None,
     };
-    let geom = UserGeometry::try_new(&scene.device, &sphere).unwrap();
+    let geom = UserGeometry::try_new(&device, &sphere).unwrap();
+    let mut scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     assert_eq!(scene.attach_geometry(&geom).unwrap(), 0);
     let scene = scene.commit().unwrap();
 
@@ -102,13 +102,13 @@ fn user_geometry_hit_carries_instance_prim_id() {
     const INST_PRIM: u32 = 42;
 
     let device = Device::try_new(None).unwrap();
-    let scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     let sphere = Sphere {
         center: (0.0, 0.0, 5.0),
         radius: 1.0,
         inst_prim: Some(INST_PRIM),
     };
-    let geom = UserGeometry::try_new(&scene.device, &sphere).unwrap();
+    let geom = UserGeometry::try_new(&device, &sphere).unwrap();
+    let mut scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     scene.attach_geometry(&geom).unwrap();
     let scene = scene.commit().unwrap();
 
@@ -122,9 +122,9 @@ fn user_geometry_hit_carries_instance_prim_id() {
 #[test]
 fn committed_scene_is_sync() {
     let device = Device::try_new(None).unwrap();
-    let scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     let (vertices, indices) = quad();
-    let mesh = TriangleMeshGeometry::try_new(&scene.device, &vertices, &indices).unwrap();
+    let mesh = TriangleMeshGeometry::try_new(&device, &vertices, &indices).unwrap();
+    let mut scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     scene.attach_geometry(&mesh).unwrap();
     let scene = scene.commit().unwrap();
 

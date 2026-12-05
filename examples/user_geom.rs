@@ -12,15 +12,15 @@ use glam::{vec3, Vec3};
 fn main() -> Result<()> {
     let config = Some("verbose=1");
     let device = Device::try_new(config)?;
-    let scene = Scene::try_new(device, Default::default())?;
 
     // For user geometry, the underlying data must outlive the scene.
     let sphere = Sphere {
         center: vec3(0.0, 0.0, 5.0),
         radius: 1.0,
     };
-    let geom = UserGeometry::try_new(&scene.device, &sphere)?;
+    let geom = UserGeometry::try_new(&device, &sphere)?;
 
+    let mut scene = Scene::try_new(device, Default::default())?;
     scene.attach_geometry(&geom)?;
     let scene = scene.commit()?;
 

@@ -15,7 +15,7 @@ pub fn main() -> Result<()> {
     let mesh = build_triangle_mesh(&device, num_tris)?;
 
     // Construct a scene with high build quality and robust intersection tests
-    let scene = Scene::try_new(
+    let mut scene = Scene::try_new(
         device,
         SceneOptions {
             build_quality: embree4_sys::RTCBuildQuality::HIGH,

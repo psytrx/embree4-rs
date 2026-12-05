@@ -35,19 +35,20 @@ pub trait UserGeometryImpl {
     );
 }
 
-pub struct UserGeometry<T: UserGeometryImpl> {
+pub struct UserGeometry<'a, T: UserGeometryImpl> {
     pub handle: embree4_sys::RTCGeometry,
-    data: PhantomData<T>,
+    data: PhantomData<&'a T>,
 }
 
 #[allow(clippy::missing_safety_doc)]
-impl<T: UserGeometryImpl> UserGeometry<T> {
+impl<'a, T: UserGeometryImpl> UserGeometry<'a, T> {
     /// Creates a new `UserGeometry` object.
     ///
     /// # Arguments
     ///
     /// * `device` - The Embree device.
-    /// * `data` - The user-defined data associated with the geometry.
+    /// * `data` - The user-defined data associated with the geometry. It is borrowed for as long
+    ///   as the geometry, and therefore any scene it is attached to, is alive.
     /// * `bounds_fn` - The function pointer to the bounds function.
     /// * `intersect_fn` - The function pointer to the intersect function.
     /// * `occluded_fn` - The function pointer to the occluded function.
@@ -55,7 +56,7 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
     /// # Returns
     ///
     /// A `Result` containing the `UserGeometry` object if successful, or an `anyhow::Error` if an error occurred.
-    pub fn try_new(device: &Device, data: &T) -> Result<Self> {
+    pub fn try_new(device: &Device, data: &'a T) -> Result<Self> {
         let handle = unsafe {
             embree4_sys::rtcNewGeometry(device.handle, embree4_sys::RTCGeometryType::USER)
         };
@@ -111,13 +112,13 @@ impl<T: UserGeometryImpl> UserGeometry<T> {
     }
 }
 
-impl<T: UserGeometryImpl> Geometry for UserGeometry<T> {
+impl<T: UserGeometryImpl> Geometry for UserGeometry<'_, T> {
     fn handle(&self) -> &embree4_sys::RTCGeometry {
         &self.handle
     }
 }
 
-impl<T: UserGeometryImpl> Drop for UserGeometry<T> {
+impl<T: UserGeometryImpl> Drop for UserGeometry<'_, T> {
     fn drop(&mut self) {
         unsafe {
             embree4_sys::rtcReleaseGeometry(self.handle);

@@ -59,13 +59,13 @@ impl UserGeometryImpl for NamedSphere {
 #[test]
 fn user_geometry_with_owned_data_survives_intersection() {
     let device = Device::try_new(None).unwrap();
-    let scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     let sphere = NamedSphere {
         name: String::from("sphere"),
         center: (0.0, 0.0, 5.0),
         radius: 1.0,
     };
-    let geometry = UserGeometry::try_new(&scene.device, &sphere).unwrap();
+    let geometry = UserGeometry::try_new(&device, &sphere).unwrap();
+    let mut scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     scene.attach_geometry(&geometry).unwrap();
     let scene = scene.commit().unwrap();
 
