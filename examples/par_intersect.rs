@@ -4,7 +4,7 @@ use anyhow::Result;
 use embree4_rs::{geometry::TriangleMeshGeometry, Device, Scene, SceneOptions};
 use embree4_sys::{RTCFeatureFlags, RTCIntersectArguments};
 use glam::Vec3;
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{rngs::StdRng, RngExt, SeedableRng};
 use rayon::prelude::{IntoParallelIterator, ParallelIterator};
 
 pub fn main() -> Result<()> {
@@ -68,7 +68,7 @@ fn generate_rays(num_rays: i32) -> Vec<embree4_sys::RTCRay> {
     let rays: Vec<_> = (0..num_rays)
         .map(|_| {
             let origin = Vec3::ZERO;
-            let direction = 2.0 * rng.gen::<Vec3>() - 1.0;
+            let direction = 2.0 * rng.random::<Vec3>() - 1.0;
 
             embree4_sys::RTCRay {
                 org_x: origin.x,
@@ -93,11 +93,11 @@ fn build_triangle_mesh(
     let mut vertices = Vec::with_capacity(3 * num_tris);
     let mut indices = Vec::with_capacity(num_tris);
     for i in 0..num_tris as u32 {
-        let pos = 1_000.0 * (2.0 * rng.gen::<Vec3>() - 1.0);
+        let pos = 1_000.0 * (2.0 * rng.random::<Vec3>() - 1.0);
 
-        let p = pos + rng.gen::<Vec3>();
-        let q = pos + rng.gen::<Vec3>();
-        let r = pos + rng.gen::<Vec3>();
+        let p = pos + rng.random::<Vec3>();
+        let q = pos + rng.random::<Vec3>();
+        let r = pos + rng.random::<Vec3>();
 
         vertices.push((p.x, p.y, p.z));
         vertices.push((q.x, q.y, q.z));
