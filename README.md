@@ -9,5 +9,10 @@ Bindings from
 are used.
 
 A valid Embree installation is required. See
-[Installation of Embree](https://github.com/embree/embree#installation-of-embree)
+[Installation of Embree](https://github.com/RenderKit/embree#installation-of-embree)
 from the Embree docs.
+
+Bindings track Embree 4.5.0 with upstream default build options (instance
+arrays are enabled by default since 4.3). `RTCHit` and related structs depend
+on those options, so the installed runtime must be built the same way; an
+Embree 4.2 runtime is not compatible.

@@ -6,8 +6,11 @@
 //! FFI Bindings from [embree4-sys](https://crates.io/crates/embree4-sys).
 //!
 //! A valid Embree installation is required. See
-//! [Installation of Embree](https://github.com/embree/embree#installation-of-embree)
+//! [Installation of Embree](https://github.com/RenderKit/embree#installation-of-embree)
 //! from the Embree docs.
+//!
+//! Bindings track Embree 4.5.0 with upstream default build options (instance arrays are enabled by
+//! default since 4.3), so the installed runtime must be built the same way.
 //!
 //! # Documentation
 //!

@@ -146,6 +146,7 @@ impl UserGeometryImpl for Sphere {
         ray_hit.hit.v = v;
 
         ray_hit.hit.instID = ctx.instID;
+        ray_hit.hit.instPrimID = ctx.instPrimID;
         ray_hit.hit.geomID = geom_id;
         ray_hit.hit.primID = prim_id;
     }
