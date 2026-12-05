@@ -28,7 +28,7 @@ impl TriangleMeshGeometry {
     ///
     /// let device = Device::try_new(None).unwrap();
     /// let geometry = TriangleMeshGeometry::try_new(&device, &vertices, &indices).unwrap();
-    /// let scene = Scene::try_new(&device, SceneOptions::default()).unwrap();
+    /// let scene = Scene::try_new(device, SceneOptions::default()).unwrap();
     /// scene.attach_geometry(&geometry);
     /// ```
     pub fn try_new(

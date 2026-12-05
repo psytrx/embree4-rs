@@ -14,7 +14,7 @@ impl Scene {
     /// Constructs a new `Scene` instance from the given options.
     ///
     /// # Arguments
-    /// * `device` - A reference to the `Device` instance.
+    /// * `device` - The `Device` instance to create the scene with.
     /// * `options` - The options for creating the scene.
     ///
     /// # Returns
@@ -30,7 +30,7 @@ impl Scene {
     ///     build_quality: RTCBuildQuality::HIGH,
     ///     flags: RTCSceneFlags::COMPACT | RTCSceneFlags::ROBUST,
     /// };
-    /// let scene = Scene::try_new(&device, options).unwrap();
+    /// let scene = Scene::try_new(device, options).unwrap();
     /// ```
     pub fn try_new(device: Device, options: SceneOptions) -> Result<Self> {
         let handle = unsafe { embree4_sys::rtcNewScene(device.handle) };
@@ -106,7 +106,7 @@ impl Scene {
     ///
     /// let device = Device::try_new(None).unwrap();
     /// let options = Default::default();
-    /// let scene = Scene::try_new(&device, options).unwrap();
+    /// let scene = Scene::try_new(device, options).unwrap();
     /// let scene = scene.commit().unwrap();
     /// ```
     pub fn commit(self) -> Result<CommittedScene> {
