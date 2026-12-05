@@ -13,7 +13,7 @@ impl Device {
     ///
     /// # Arguments
     /// * `config` - A string representing the configuration for the device. Can be an empty string.
-    ///              See [rtcNewDevice](https://github.com/embree/embree/blob/master/doc/src/api/rtcNewDevice.md) for valid configuration values.
+    ///   See [rtcNewDevice](https://github.com/embree/embree/blob/master/doc/src/api/rtcNewDevice.md) for valid configuration values.
     ///
     /// # Returns
     /// A `Result` containing the created `Device` if successful, or an error if the device creation fails.
