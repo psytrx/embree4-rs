@@ -121,7 +121,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "embree4-rs"
-version = "0.0.16"
+version = "0.0.17"
 dependencies = [
  "anyhow",
  "embree4-sys",
@@ -132,9 +132,9 @@ dependencies = [
 
 [[package]]
 name = "embree4-sys"
-version = "0.0.13"
+version = "0.0.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4fc690a4ada560a413f1b10fb3ef73037955e1da690ecf676e9195c29b0a37cc"
+checksum = "bb844126a6b4b2be9c390826e4221d2717b7f898b43828aa87450dfd1369a732"
 dependencies = [
  "bindgen",
 ]
