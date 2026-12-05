@@ -1,4 +1,4 @@
-use std::{marker::PhantomData, ptr};
+use std::marker::PhantomData;
 
 use crate::Device;
 
@@ -130,7 +130,7 @@ unsafe extern "C" fn internal_bounds_fn<T: UserGeometryImpl>(
 ) {
     let args = *args;
     let geom_ptr = args.geometryUserPtr as *const T;
-    let geom = ptr::read(geom_ptr);
+    let geom = &*geom_ptr;
 
     *args.bounds_o = geom.bounds();
 }
@@ -140,7 +140,7 @@ unsafe extern "C" fn internal_intersect_fn<T: UserGeometryImpl>(
 ) {
     let args = &*args;
     let geom_ptr = args.geometryUserPtr as *const T;
-    let geom = ptr::read(geom_ptr);
+    let geom = &*geom_ptr;
 
     let rayhit_n = args.rayhit as *mut f32;
 
