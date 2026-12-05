@@ -1,6 +1,6 @@
-use std::ptr::null_mut;
+use std::{ffi::CString, ptr::null_mut};
 
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 
 use crate::device_error_raw;
 
@@ -26,11 +26,14 @@ impl Device {
     /// // Use the device...
     /// ```
     pub fn try_new(config: Option<&str>) -> Result<Self> {
+        let config = config
+            .map(CString::new)
+            .transpose()
+            .context("Device configuration contains an interior NUL byte")?;
+
         let handle = match config {
             None => unsafe { embree4_sys::rtcNewDevice(null_mut()) },
-            Some(config) => unsafe {
-                embree4_sys::rtcNewDevice(config.as_bytes() as *const _ as _)
-            },
+            Some(config) => unsafe { embree4_sys::rtcNewDevice(config.as_ptr()) },
         };
 
         if handle.is_null() {
